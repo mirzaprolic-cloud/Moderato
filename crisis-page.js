@@ -8,6 +8,7 @@ export const crisisPage = `<!doctype html>
 <style>
   :root { color-scheme:dark; font:16px system-ui,sans-serif; background:#0b1424; color:#eff6fc; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   body { margin:0 auto; max-width:760px; padding:clamp(16px,5vw,40px); }
   h1 { font-size:clamp(2rem,7vw,3.25rem); margin:12px 0; letter-spacing:-.04em; }
   h2 { margin:0 0 8px; font-size:1.3rem; overflow-wrap:anywhere; }
