@@ -3,5 +3,21 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-28",
   "workers_dev": true,
-  "keep_vars": true
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CRISIS_ROOMS",
+        "class_name": "CrisisRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "crisis-room-v1",
+      "new_sqlite_classes": [
+        "CrisisRoom"
+      ]
+    }
+  ]
 }

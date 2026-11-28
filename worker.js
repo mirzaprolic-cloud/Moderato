@@ -1,9 +1,21 @@
+import { handleCrisisApi } from './crisis-room.js';
+import { crisisPage } from './crisis-page.js';
+
+export { CrisisRoom } from './crisis-room.js';
+
 const REDIRECT_URI = "https://stream-sheild-pro.mirza-prolic.workers.dev/auth/callback/";
 const SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/krizni-stab" || url.pathname === "/krizni-stab/") {
+      return htmlPageResponse(crisisPage, "text/html; charset=UTF-8");
+    }
+    if (url.pathname === "/api/krizni-stab" || url.pathname.startsWith("/api/krizni-stab/")) {
+      return handleCrisisApi(request, env);
+    }
 
     if (url.pathname === "/live-defense" || url.pathname === "/live-defense/" ||
         url.pathname === "/live-defense-pro" || url.pathname === "/live-defense-pro/") {
@@ -239,8 +251,9 @@ export default {
       return htmlPage("Privacy Policy", `
         <section class="card">
           <h2>Privacy Policy</h2>
-          <p>STREAM SHIELD PRO obrađuje samo TikTok podatke koje korisnik odobri putem službene autorizacije.</p>
+          <p>STREAM SHIELD PRO pristupa TikTok podacima koje korisnik odobri putem službene autorizacije.</p>
           <p>LIVE paneli obrađuju unesene zapise u pregledniku. Osnovni LIVE panel lokalno čuva komentare i postavke. Evidenciju možeš obrisati u panelu.</p>
+          <p>Krizni štab dijeli unesene poruke unutar privatne sobe. Podaci sobe brišu se nakon osam sati.</p>
           <p>Za pitanja o privatnosti: <a href="mailto:mirza.prolic@gmail.com">mirza.prolic@gmail.com</a></p>
         </section>
         <a class="btn" href="/">Nazad</a>
@@ -264,6 +277,7 @@ export default {
         <a class="btn" href="/live-defense">LIVE Defense · pregled komentara</a>
         <a class="btn" href="/live-defense-pro">LIVE Defense Pro · procjena profila</a>
         ${moderatorPanel()}
+        <a class="btn" href="/krizni-stab">Otvori Krizni štab</a>
         <p class="muted"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></p>
       `);
     }
