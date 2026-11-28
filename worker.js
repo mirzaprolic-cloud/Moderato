@@ -383,7 +383,8 @@ function htmlPageResponse(body, contentType) {
 }
 
 
-function startLivePanel() {
+// Keep browser scripts as source text so Worker bundling cannot inject server-side helpers.
+const LIVE_MODERATOR_SCRIPT = `function startLivePanel() {
   const element = id => document.getElementById(id);
   const limit = 1000;
   const storageKey = "stream-shield-v4";
@@ -424,12 +425,12 @@ function startLivePanel() {
   }
 
   function normalize(value) {
-    return value.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+    return value.normalize("NFKC").toLowerCase().trim().replace(/\\s+/g, " ");
   }
 
   function username(value) {
     const input = normalize(value);
-    const match = input.match(/^https:\/\/(?:www\.|m\.)?tiktok\.com\/@([a-z0-9_.]{1,24})\/?(?:[?#].*)?$/);
+    const match = input.match(/^https:\\/\\/(?:www\\.|m\\.)?tiktok\\.com\\/@([a-z0-9_.]{1,24})\\/?(?:[?#].*)?$/);
     const result = match?.[1] ?? input.replace(/^@/, "");
     if (!/^[a-z0-9_.]{1,24}$/.test(result)) {
       throw new Error("Unesi ispravan TikTok @username ili link profila.");
@@ -468,7 +469,7 @@ function startLivePanel() {
       const signals = [];
       if (watched.includes(comment.user)) signals.push(["Lista za nadzor", 35]);
       if (blocked.some(phrase => text.includes(phrase))) signals.push(["Blokirana fraza", 85]);
-      if (/https?:\/\/|www\./i.test(comment.text)) signals.push(["Link", 25]);
+      if (/https?:\\/\\/|www\\./i.test(comment.text)) signals.push(["Link", 25]);
       if (recent.filter(item => item.text === text).length >= 2) {
         signals.push([comment.time === null ? "Ponavljanje u uvozu" : "Ponavljanje", 65]);
       }
@@ -489,7 +490,7 @@ function startLivePanel() {
     const hiddenCount = rows.filter(row => row.hidden).length;
     const reviewCount = rows.filter(row => !row.hidden && row.score >= 40).length;
     element("stats").textContent =
-      `U evidenciji: ${rows.length}/${limit} · Skriveno u panelu: ${hiddenCount} · Za pregled: ${reviewCount}`;
+      \`U evidenciji: \${rows.length}/\${limit} · Skriveno u panelu: \${hiddenCount} · Za pregled: \${reviewCount}\`;
     element("toggle").textContent = showHidden ? "Sakrij filtrirane" : "Prikaži filtrirane";
     element("toggle").setAttribute("aria-pressed", String(showHidden));
     element("export").disabled = rows.length === 0;
@@ -500,7 +501,7 @@ function startLivePanel() {
       if (row.hidden && !showHidden) continue;
       const item = document.createElement("article");
       const label = document.createElement("strong");
-      label.textContent = `@${row.user} · Rizik ${row.score}/100 · ${row.reasons.join(", ") || "Bez signala"}`;
+      label.textContent = \`@\${row.user} · Rizik \${row.score}/100 · \${row.reasons.join(", ") || "Bez signala"}\`;
       const message = document.createElement("p");
       message.textContent = row.text;
       const button = document.createElement("button");
@@ -547,8 +548,8 @@ function startLivePanel() {
       const matches = rows.filter(row => row.user === user);
       const flagged = matches.filter(row => row.score >= 40).length;
       element("profile").textContent = matches.length
-        ? `@${user} · Komentara u evidenciji: ${matches.length} · Označeno za pregled: ${flagged}.`
-        : `Nema lokalnih komentara za @${user}.`;
+        ? \`@\${user} · Komentara u evidenciji: \${matches.length} · Označeno za pregled: \${flagged}.\`
+        : \`Nema lokalnih komentara za @\${user}.\`;
     } catch (error) {
       element("profile").textContent = error.message;
     }
@@ -559,22 +560,22 @@ function startLivePanel() {
     try {
       const source = input.value;
       if (source.length > 1000000) throw new Error("Zalijepi do milion znakova odjednom.");
-      const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const lines = source.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
       if (lines.length === 0 || lines.length > limit) {
-        throw new Error(`Unesi između 1 i ${limit} komentara.`);
+        throw new Error(\`Unesi između 1 i \${limit} komentara.\`);
       }
       const comments = lines.map((line, index) => {
-        const separator = line.search(/[|\t]/);
-        if (separator < 0) throw new Error(`Red ${index + 1} treba biti u formatu @korisnik | komentar.`);
+        const separator = line.search(/[|\\t]/);
+        if (separator < 0) throw new Error(\`Red \${index + 1} treba biti u formatu @korisnik | komentar.\`);
         try {
           return makeComment(line.slice(0, separator), line.slice(separator + 1).trim());
         } catch (error) {
-          throw new Error(`Red ${index + 1} · ${error.message}`);
+          throw new Error(\`Red \${index + 1} · \${error.message}\`);
         }
       });
       review(comments);
       input.value = "";
-      element("status").textContent = `Analizirano komentara: ${comments.length}.`;
+      element("status").textContent = \`Analizirano komentara: \${comments.length}.\`;
     } catch (error) {
       element("status").textContent = error.message;
     }
@@ -588,11 +589,11 @@ function startLivePanel() {
       if (file.size > 16000000) throw new Error("JSON datoteka smije imati do 16 MB.");
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data) || data.length === 0 || data.length > limit) {
-        throw new Error(`JSON mora sadržavati između 1 i ${limit} komentara.`);
+        throw new Error(\`JSON mora sadržavati između 1 i \${limit} komentara.\`);
       }
       const comments = data.map(row => makeComment(row?.user, row?.text));
       review(comments);
-      element("status").textContent = `Uvezeno ${comments.length} komentara. Uvoz procjenjuje sadržaj i ponavljanje.`;
+      element("status").textContent = \`Uvezeno \${comments.length} komentara. Uvoz procjenjuje sadržaj i ponavljanje.\`;
     } catch (error) {
       element("status").textContent = error instanceof SyntaxError ? "Datoteka nema ispravan JSON format." : error.message;
     } finally {
@@ -631,11 +632,11 @@ function startLivePanel() {
   element("auto").addEventListener("change", save);
   restore();
   render();
-}
+}`;
 
 const VIEWER_MINUTES = [0, 10, 20, 30, 40, 50, 60];
 
-function setupViewerTracking(minutes) {
+const VIEWER_TRACKING_SCRIPT = `function setupViewerTracking(minutes) {
   const section = document.getElementById('live-viewers');
   const inputs = Array.from(section.querySelectorAll('input'));
   const status = document.getElementById('live-viewer-status');
@@ -702,7 +703,7 @@ function setupViewerTracking(minutes) {
   });
   render();
   return { readings, clear };
-}
+}`;
 
 const VIEWER_TRACKING_PANEL = `<section id="live-viewers" aria-labelledby="live-viewer-heading">
   <h2 id="live-viewer-heading">Broj gledalaca · prvi sat LIVE-a</h2>
@@ -720,7 +721,7 @@ const VIEWER_TRACKING_PANEL = `<section id="live-viewers" aria-labelledby="live-
   <p id="live-viewer-status" role="status"></p>
   <button id="live-viewer-clear" class="secondary" type="button">Obriši očitanja</button>
 </section>
-<script>const viewerTracking = (${setupViewerTracking.toString()})(${JSON.stringify(VIEWER_MINUTES)});</script>`;
+<script>const viewerTracking = (${VIEWER_TRACKING_SCRIPT})(${JSON.stringify(VIEWER_MINUTES)});</script>`;
 
 const LIVE_PANEL = `<!doctype html>
 <html lang="bs">
@@ -778,7 +779,7 @@ ${VIEWER_TRACKING_PANEL}
 <button id="export">Izvezi JSON</button> <button id="clear">Obriši evidenciju</button> <button id="toggle">Prikaži / sakrij filtrirane</button>
 <p><small id="storage">Izvezi JSON ako želiš kopiju evidencije.</small></p><div id="log">
 </div>
-</section><script>(${startLivePanel.toString()})();</script>
+</section><script>(${LIVE_MODERATOR_SCRIPT})();</script>
 </html>
 `;
 const MANIFEST = "{\"name\": \"STREAM SHIELD PRO V4\", \"short_name\": \"SHIELD PRO\", \"start_url\": \"/\", \"display\": \"standalone\", \"background_color\": \"#07101d\", \"theme_color\": \"#07101d\", \"icons\": [{\"src\": \"/icon.png\", \"sizes\": \"512x512\", \"type\": \"image/png\"}]}";
